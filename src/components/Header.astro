@@ -2,6 +2,8 @@
 // Espelha o NavBar da landing do app (LandingPage.tsx + landing.css `.nav*`).
 // Mudou a marca no app? Atualize aqui e no irmão (blog/ajuda).
 const site = 'blog';
+// utm_campaign = página de origem do clique (home ou slug do artigo): dá para ver qual artigo trouxe a visita.
+const origem = Astro.url.pathname.replace(/^\/|\/$/g, '') || 'home';
 const label = 'Artigos';
 ---
 <header class="site-header">
@@ -15,7 +17,7 @@ const label = 'Artigos';
     <div class="nav-links">
       <a class="nav-text-link" href="https://artigos.hinoteca.com.br" aria-current={site === 'blog' ? 'page' : undefined}>Artigos</a>
       <a class="nav-text-link" href="https://ajuda.hinoteca.com.br" aria-current={site === 'ajuda' ? 'page' : undefined}>Ajuda</a>
-      <a class="btn-primary nav-cta" href="https://hinoteca.com.br/hinarios">Ver hinários</a>
+      <a class="btn-primary nav-cta" href={`https://hinoteca.com.br/hinarios?utm_source=artigos&utm_medium=site&utm_campaign=${origem}&utm_content=cabecalho`}>Ver hinários</a>
     </div>
   </nav>
 </header>

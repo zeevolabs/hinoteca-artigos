@@ -1,0 +1,54 @@
+---
+// WhatsApp é onde esse público compartilha (grupos da igreja). Sem contador nem fileira de redes.
+interface Props { title: string; url: string }
+const { title, url } = Astro.props;
+const wa = `https://wa.me/?text=${encodeURIComponent(`${title} ${url}`)}`;
+---
+<div class="share" role="group" aria-label="Compartilhar este artigo">
+  <a class="share-btn" href={wa} target="_blank" rel="noopener noreferrer">Enviar pelo WhatsApp</a>
+  <button type="button" class="share-btn" id="copy-link" data-url={url} hidden>Copiar link</button>
+  <span class="share-sr" id="copy-status" aria-live="polite"></span>
+</div>
+
+<script>
+  const btn = document.getElementById('copy-link') as HTMLButtonElement | null;
+  const status = document.getElementById('copy-status');
+  // Sem a API de área de transferência (ou sem JS), o botão simplesmente não aparece.
+  if (btn && navigator.clipboard) {
+    btn.hidden = false;
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.url!);
+        btn.textContent = 'Link copiado';
+        if (status) status.textContent = 'Link copiado';
+      } catch {
+        btn.textContent = 'Não conseguimos copiar';
+        if (status) status.textContent = 'Não conseguimos copiar o link';
+      }
+      setTimeout(() => { btn.textContent = 'Copiar link'; if (status) status.textContent = ''; }, 2500);
+    });
+  }
+</script>
+
+<style>
+  .share { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .share-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0.5rem 1.25rem;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--brand);
+    text-decoration: none;
+    background: transparent;
+    border: 1.5px solid var(--brand);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .share-btn:hover { background: var(--brand); color: var(--surface); }
+  .share-btn:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .share-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>

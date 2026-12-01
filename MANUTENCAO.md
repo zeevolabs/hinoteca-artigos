@@ -14,7 +14,8 @@ npm run preview   # serve o build localmente
 
 ## Publicar um post
 
-1. Crie um arquivo em `src/content/blog/meu-post.md` com o frontmatter:
+1. Crie um arquivo em `src/content/blog/meu-post.md` (o nome do arquivo é o **endereço** do artigo: minúsculas, números e
+   hífens, sem acento, underline ou data; é permanente — o build recusa o que estiver fora do padrão) com o frontmatter:
 
    ```md
    ---
@@ -32,6 +33,47 @@ npm run preview   # serve o build localmente
 3. O GitHub Actions (`.github/workflows/deploy.yml`) builda e publica sozinho.
 
 `draft: true` deixa o post fora do site e do RSS (útil para rascunhos).
+
+### Capa, chamada e compartilhamento (campos opcionais)
+
+```md
+cover: ../../assets/capas/mudar-tom.png      # 1200x630; `npm run capa -- <slug>` gera e preenche
+coverAlt: "Tela do hino com o painel de mudar o tom aberto"   # obrigatório com a capa
+cta:                                          # chamada final ligada ao assunto
+  text: "Veja o afinador funcionando."
+  label: "Abrir o afinador"
+  url: "https://hinoteca.com.br/afinador"
+```
+
+- **Capa:** aparece no topo do post e vira a imagem de compartilhamento (JPEG 1200x630,
+  `og:image` e `BlogPosting.image`). Precisa ter **1200x630** — outro tamanho quebra o build — e
+  `coverAlt` (usado no `og:image:alt`; na página a capa gerada é decorativa, com `alt=""`).
+  O padrão é a capa **gerada** (`npm run capa`): azulejo com o ícone do assunto. Sem capa, o post
+  usa o cartão gerado no build (`/og/<slug>.png`). Capturas de tela vão **no corpo** do artigo
+  (`npm run tela`), nunca a letra inteira de um hino; sem foto de banco de imagens nem foto de
+  culto. Mantenha o essencial dentro do quadrado central de 630x630: o WhatsApp corta assim na
+  miniatura pequena.
+- **`cta`:** sem ele vale a chamada genérica ("Ver hinários"). O link ganha UTM sozinho
+  (`utm_source=artigos&utm_medium=post&utm_campaign=<slug>&utm_content=cta`); é como se mede, no
+  Mixpanel do app, o que os artigos trazem.
+- **Datas** saem em UTC (o mesmo dia no build local e no do GitHub). O `updatedDate` aparece na
+  página: atualize-o quando o conteúdo mudar de fato (por exemplo, a tela do app mudou).
+- Todo post ganha, no fim, os botões **Enviar pelo WhatsApp** e **Copiar link**.
+- `verifiedAt` (opcional no esquema, cobrado pelo `npm run checar`): data em que o texto foi conferido no app; não aparece na página.
+
+### Skill de produção de artigos
+
+`.claude/skills/produzir-artigo/` (para o Claude Code): guia o artigo do começo ao fim — conferência do recurso no
+app, texto nas regras da marca, frontmatter, capa e validação. Comandos que ela usa:
+
+- `npm run capa -- <slug>` — gera a capa 1200x630 a partir do próprio post (azulejo com o ícone do assunto, escolhido por `coverIcon` ou pelas tags) em `src/assets/capas/` e escreve `cover`/`coverAlt` no frontmatter. Opcional: `--captura=<tela.png>`.
+- `npm run checar [-- <slug>]` — confere as regras editoriais (sem slug, todos os posts; sai com erro se violar alguma).
+- `modelo-artigo.md` — esqueleto de post (exemplo de estrutura; o texto precisa ser conferido no app).
+- `npm run tela -- <slug> <nome> --destaque=x,y,w,h --numerar [--recorte=y0,y1]` — estiliza a captura bruta (`capturas/`, ignorada
+  pelo git) em `src/assets/telas/`: moldura de celular ou cartão recortado, sombra, fundo transparente e destaques numerados.
+  No texto: `![alt](../../assets/telas/<slug>-<nome>.png)` e, na linha logo abaixo, a legenda em itálico com os números entre crases (viram bolinhas ocres; o verificador confere que batem com os destaques). **Passo a passo sobre o
+  app sempre leva screenshots**: o `npm run checar` dá erro sem eles (dispensa só com `semTelas: "motivo"` no frontmatter).
+
 
 ## Branding
 

@@ -1,32 +1,148 @@
 ---
+import { Image, getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import InstagramFollow from '../components/InstagramFollow.astro';
+import ShareButtons from '../components/ShareButtons.astro';
+import { appUrl, SLUG_OK, SLUG_RESERVADOS, slugify } from '../lib/links';
 import { getCollection, render } from 'astro:content';
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog', ({ data }) => !data.draft);
+  for (const p of posts) {
+    if (SLUG_RESERVADOS.includes(p.id)) throw new Error(`Endereço reservado "${p.id}": colide com uma rota do site. Escolha outro nome para o arquivo.`);
+    if (!SLUG_OK.test(p.id)) throw new Error(`Endereço inválido "${p.id}": use minúsculas, números e hífens, sem acento nem underline. Sugestão: ${slugify(p.id)} (renomeie o arquivo).`);
+  }
   return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
 }
 
 const { post } = Astro.props;
 const { Content } = await render(post);
-const { title, description, pubDate, updatedDate, author } = post.data;
+const { title, description, resumo, pubDate, updatedDate, author, cover, coverAlt, cta } = post.data;
+// Resumo: texto simples escapado; só **negrito** vira <strong>.
+const resumoHtml = resumo?.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+// A capa serve ao topo e ao compartilhamento: precisa ser 1200x630 (1,91:1). Quebra o build se não for.
+if (cover && (cover.width < 1200 || Math.abs(cover.width / cover.height - 1200 / 630) > 0.02)) {
+  throw new Error(`Capa de "${post.id}" deve ter 1200x630 (proporção 1,91:1); tem ${cover.width}x${cover.height}.`);
+}
+
+// "Leia também": até 3 outros posts, os de mais tags em comum primeiro e, no empate, os mais recentes.
+// Sem outro post publicado, não aparece nada — entra sozinho assim que houver um segundo.
+const outros = (await getCollection('blog', ({ data }) => !data.draft)).filter((p) => p.id !== post.id);
+const comuns = (p: (typeof outros)[number]) => p.data.tags.filter((t) => post.data.tags.includes(t)).length;
+const relacionados = outros
+  .sort((a, b) => comuns(b) - comuns(a) || b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+  .slice(0, 3);
+
+// Datas em UTC: o build do GitHub (UTC) e o local mostram o mesmo dia.
+const fmt = (d: Date) => d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+
+// Imagem de compartilhamento: a capa do post (JPEG 1200x630) ou, sem capa, o cartão gerado no build.
+// Capa gerada (ícone) é decorativa: sem alt na página; o coverAlt vale só para o og:image:alt.
+const decorativa = !!coverAlt && /^Ilustração com /.test(coverAlt);
+let ogImage = `/og/${post.id}.png`;
+let ogType = 'image/png';
+if (cover) {
+  ogImage = (await getImage({ src: cover, width: 1200, height: 630, format: 'jpeg' })).src;
+  ogType = 'image/jpeg';
+}
+
+// Chamada final: a do post, ou a genérica.
+const ctaBox = cta ?? { text: 'Quer ver na prática?', label: 'Escolher um hino', url: 'https://hinoteca.com.br/hinarios' };
+const ctaHref = appUrl(ctaBox.url, post.id, 'cta');
+
+// Dados estruturados a partir das mesmas variáveis da página (nada digitado à parte).
+const url = new URL(`/${post.id}/`, Astro.site).href;
+const home = new URL('/', Astro.site).href;
+const org = { '@type': 'Organization', '@id': 'https://hinoteca.com.br/#org', name: 'Hinoteca', url: 'https://hinoteca.com.br/' };
+const postLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: title,
+  description,
+  datePublished: iso(pubDate),
+  dateModified: iso(updatedDate ?? pubDate),
+  author: { ...org, name: author },
+  publisher: { ...org, logo: 'https://hinoteca.com.br/apple-touch-icon.png' },
+  image: new URL(ogImage, Astro.site).href,
+  mainEntityOfPage: url,
+  inLanguage: 'pt-BR',
+};
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Artigos', item: home },
+    { '@type': 'ListItem', position: 2, name: title },
+  ],
+};
 ---
-<Base title={title} description={description} image={`/og/${post.id}.png`} type="article">
-  <p class="caption mb-3"><a href="/">← Voltar aos artigos</a></p>
-  <article class="prose">
-    <h1 class="heading-page mb-2">{title}</h1>
-    <p class="caption mb-8" style="color:var(--ink-mute);">
-      {pubDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })} · {author}
-      {updatedDate && ` · atualizado em ${updatedDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}`}
-    </p>
-    <Content />
+<Base title={title} description={description} image={ogImage} imageType={ogType} imageAlt={cover ? coverAlt : undefined} type="article" jsonLd={[postLd, breadcrumbLd]}>
+  <p class="caption mb-3"><a href="/"><span aria-hidden="true">← </span>Todos os artigos</a></p>
+  <article>
+    <header>
+      <h1 class="heading-page mb-3">{title}</h1>
+      <p class="byline">
+        <img src="/icon-192.png" alt="" width="24" height="24" class="byline-logo" />
+        <span>{author}</span> · <time datetime={iso(pubDate)}>{fmt(pubDate)}</time>
+        {updatedDate && <> · atualizado em <time datetime={iso(updatedDate)}>{fmt(updatedDate)}</time></>}
+      </p>
+      {cover && (
+        <Image src={cover} alt={decorativa ? '' : coverAlt!} widths={[480, 720, 1200]} sizes="(min-width: 768px) 720px, 100vw" format="webp" loading="eager" fetchpriority="high" class="cover" />
+      )}
+    </header>
+    {resumoHtml && (
+      <aside class="resumo" aria-labelledby="resumo-label">
+        <p id="resumo-label" class="resumo-label">Resumo</p>
+        <p class="resumo-text" set:html={resumoHtml} />
+      </aside>
+    )}
+    <div class="prose"><Content /></div>
+    <section class="prose" aria-labelledby="ajuda-final">
+      <h2 id="ajuda-final">Precisa de ajuda?</h2>
+      <p>Mande um e-mail para <a href="mailto:suporte@hinoteca.com.br">suporte@hinoteca.com.br</a> ou veja as respostas na <a href="https://ajuda.hinoteca.com.br">Central de Ajuda</a>.</p>
+    </section>
   </article>
 
-  <div class="mt-8"><InstagramFollow /></div>
-
-  <div class="rounded-lg p-6 mt-4 flex items-center justify-between gap-4 flex-wrap" style="background:var(--brand); color:var(--surface);">
-    <p class="m-0" style="color:rgba(251,248,241,0.9);">Gostou da dica? Veja os acordes certos agora na Hinoteca.</p>
-    <a href="https://hinoteca.com.br/hinarios" class="btn-primary" style="background:var(--ochre); color:#1a1306;">Ver hinários</a>
+  <div class="no-print rounded-lg p-6 mt-10 flex items-center justify-between gap-4 flex-wrap" style="background:var(--brand); color:var(--surface);">
+    <p class="m-0" style="color:rgba(251,248,241,0.92);">{ctaBox.text}</p>
+    <a href={ctaHref} class="btn-primary" style="background:var(--ochre); color:#1a1306;">{ctaBox.label}</a>
   </div>
+
+  <div class="no-print mt-5"><ShareButtons title={title} url={url} /></div>
+
+  {relacionados.length > 0 && (
+    <section class="no-print related" aria-labelledby="leia-tambem">
+      <h2 id="leia-tambem" class="heading-section">Leia também</h2>
+      <ul>
+        {relacionados.map((p) => (
+          <li>
+            <a href={`/${p.id}/`}>
+              <span class="related-title">{p.data.title}</span>
+              <span class="related-desc">{p.data.description}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <div class="no-print mt-3"><InstagramFollow compact /></div>
 </Base>
+
+<style>
+  .related { margin-top: 2.25rem; }
+  .related h2 { margin: 0 0 0.75rem; }
+  .related ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+  .related a { display: block; min-height: 44px; padding: 0.875rem 1rem; text-decoration: none; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .related a:hover { border-color: var(--brand); }
+  .related a:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .related-title { display: block; font-weight: 600; color: var(--ink); }
+  .related-desc { display: block; margin-top: 0.25rem; font-size: 0.9375rem; color: var(--ink-soft); }
+  .byline { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0 0 1.5rem; font-size: 0.9375rem; color: var(--ink-soft); }
+  .byline-logo { width: 24px; height: 24px; border-radius: 5px; }
+  .cover { display: block; width: 100%; height: auto; margin: 0 0 1.75rem; border-radius: 12px; }
+  /* No celular a capa decorativa fica mais baixa (o resumo e o texto sobem na primeira tela). */
+  @media (max-width: 639px) { .cover { aspect-ratio: 2.2 / 1; object-fit: cover; margin-bottom: 1.25rem; } }
+</style>

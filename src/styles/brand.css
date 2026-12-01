@@ -20,7 +20,7 @@
   --surface: #fbf8f1;       /* landing.css:12 */
   --ink: #111827;           /* landing.css:13 */
   --ink-soft: #44475a;      /* landing.css:14 */
-  --ink-mute: #6b6f85;      /* variante mais clara de --ink-soft, pra caption */
+  --ink-mute: #5d6075;      /* variante mais clara de --ink-soft, pra caption (≥4,5:1 sobre o canvas) */
   --line: rgba(17, 24, 39, 0.12); /* landing.css:18 */
   --brand: #1e4a4e;         /* landing.css:15 */
   --brand-soft: #2d6b6f;    /* landing.css:16 */
@@ -103,7 +103,7 @@ a:hover { color: var(--brand-soft); }
 .prose svg:not(.figure) { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.2em; flex-shrink: 0; }
 /* Diagrama/figura grande em SVG: use class="figure" para manter o tamanho próprio. */
 .prose svg.figure { display: block; max-width: 100%; height: auto; margin: 1.25rem auto; }
-.prose { color: var(--ink-soft); }
+.prose { color: var(--ink-soft); font-size: 1.125rem; line-height: 1.7; }
 .prose > :first-child { margin-top: 0; }
 .prose p, .prose ul, .prose ol { margin: 1rem 0; }
 .prose h2 { margin: 2.25rem 0 0.75rem; font-size: var(--fs-section); color: var(--ink); }
@@ -116,5 +116,48 @@ a:hover { color: var(--brand-soft); }
 .prose a { font-weight: 500; }
 .prose code { background: var(--line); padding: 0.1em 0.35em; border-radius: 4px; font-size: 0.9em; }
 .prose img { max-width: 100%; height: auto; border-radius: 0.5rem; }
+/* Telas do app (npm run tela): já vêm com moldura, sombra e fundo transparente, em tamanho de celular.
+   No Markdown: a imagem e, na linha logo abaixo (sem linha em branco), a legenda em itálico. */
+.prose p:has(> img) { margin: 1.75rem auto; text-align: center; }
+.prose p:has(> img) img { display: block; width: auto; max-width: min(100%, 520px); height: auto; margin: 0 auto; border-radius: 0; }
+.prose p:has(> img) em {
+  display: table; /* encolhe ao conteúdo e centraliza; itens alinhados à esquerda, um por linha */
+  margin: 0.75rem auto 0;
+  max-width: 100%;
+  text-align: left;
+  font-size: 0.9375rem;
+  font-style: normal;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+/* Número da legenda (`1` no Markdown) = a mesma bolinha ocre dos destaques da imagem. */
+.prose p:has(> img) em code {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.45em;
+  height: 1.45em;
+  margin: 0 0.4em 0 0; /* um item por linha: todas as bolinhas alinhadas à esquerda */
+  padding: 0;
+  border-radius: 50%;
+  background: var(--ochre);
+  color: #1a1306;
+  font: 600 0.78rem/1 var(--font-sans);
+  vertical-align: 0.05em;
+}
+
+/* Caixa "Resumo" (campo `resumo` do post; o rótulo vem do site). Cartão claro com barra ocre. */
+.resumo { margin: 1.25rem 0 1.5rem; padding: 1rem 1.25rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--ochre); border-radius: 10px; }
+.resumo-label { margin: 0 0 0.25rem; font-size: 0.9375rem; font-weight: 600; color: var(--ink-mute); }
+.resumo-text { margin: 0; }
 .prose blockquote { border-left: 3px solid var(--brand); padding-left: 1rem; margin: 1.25rem 0; color: var(--ink-mute); font-style: italic; }
 .prose hr { border: none; border-top: 1px solid var(--line); margin: 2rem 0; }
+
+/* Impressão: só o artigo. O navegador não imprime fundos, então caixas coloridas (chamada final) sairiam ilegíveis. */
+@media print {
+  .site-header, .site-footer, .skip-link, .no-print, img.cover { display: none !important; }
+  html, body, main { background: #fff !important; }
+  main { padding: 0 !important; max-width: none !important; }
+  .prose, .prose p, .prose li { color: #000 !important; }
+}
+

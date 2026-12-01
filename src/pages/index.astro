@@ -2,11 +2,33 @@
 import Base from '../layouts/Base.astro';
 import InstagramFollow from '../components/InstagramFollow.astro';
 import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
+import { TAGS } from '../config/tags.mjs';
 
+const websiteLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'Artigos da Hinoteca',
+  alternateName: 'Hinoteca Artigos',
+  url: 'https://artigos.hinoteca.com.br/',
+  inLanguage: 'pt-BR',
+  publisher: { '@type': 'Organization', name: 'Hinoteca', url: 'https://hinoteca.com.br/' },
+};
 const posts = (await getCollection('blog', ({ data }) => !data.draft))
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+// Recursos que ligam sozinhos conforme o volume (nada para lembrar):
+const SEARCH_MIN = 4; // busca a partir de 4 posts
+const PAGE_SIZE = 6; // artigos por página (a lista completa continua no HTML; o script só esconde)
+const MAX_CHIPS = 6;
+// Chip só para tag com 2+ posts e que não cobre todos (senão o filtro não muda a lista); barra com 2+ chips.
+const uso = new Map<string, number>();
+for (const p of posts) for (const t of p.data.tags) uso.set(t, (uso.get(t) ?? 0) + 1);
+const chipsAll = [...uso].filter(([, n]) => n >= 2 && n < posts.length).sort((a, b) => b[1] - a[1]).slice(0, MAX_CHIPS);
+const chips = chipsAll.length >= 2 ? chipsAll.map(([id]) => ({ id, name: TAGS[id].name })) : [];
+const busca = posts.length >= SEARCH_MIN;
 ---
-<Base description="Dicas de violão, hinos e como aproveitar melhor o app Hinoteca.">
+<Base bare title="Artigos da Hinoteca: dicas para usar melhor o app" description="Dicas para usar melhor o app Hinoteca, escritas pela equipe." jsonLd={[websiteLd]}>
   <section class="cover" aria-labelledby="cover-title">
     <div class="cover-text">
       <h1 id="cover-title" class="cover-title">Artigos da Hinoteca</h1>
@@ -25,25 +47,95 @@ const posts = (await getCollection('blog', ({ data }) => !data.draft))
       <path d="M188 100 l5 -6 l5 6z" fill="#C89B3C" />
     </svg>
   </section>
+  <p class="home-note">Feitos pela equipe da Hinoteca. Algum problema no app? Veja a <a href="https://ajuda.hinoteca.com.br">Central de Ajuda</a>.</p>
 
-  <ul class="list-none p-0 m-0 flex flex-col gap-6">
+  {busca && (
+    <form id="art-form" class="search no-print" role="search" aria-label="Buscar nos artigos">
+      <label for="art-q" class="search-label">Buscar nos artigos</label>
+      <div class="search-row">
+        <input id="art-q" name="q" type="search" class="search-input" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ex.: tom, capotraste" />
+        <button type="submit" class="search-btn">Buscar</button>
+      </div>
+      {chips.length > 0 && (
+        <div class="chips" role="group" aria-label="Filtrar por assunto">
+          {chips.map((c) => <button type="button" class="chip" data-tag={c.id} aria-pressed="false">{c.name}</button>)}
+        </div>
+      )}
+    </form>
+  )}
+  <p id="art-status" class="status" role="status" aria-live="polite" hidden></p>
+
+  <ul id="art-list" class="list" tabindex="-1">
     {posts.map((post) => (
-      <li class="pb-6" style="border-bottom:1px solid var(--line);">
-        <a href={`/${post.id}/`} class="no-underline">
-          <h2 class="heading-section mb-1">{post.data.title}</h2>
-        </a>
-        <p class="caption mb-2" style="color:var(--ink-mute);">
-          {post.data.pubDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}
-        </p>
-        <p class="m-0" style="color:var(--ink-soft);">{post.data.description}</p>
+      <li class="item" data-title={post.data.title} data-desc={post.data.description} data-tags={post.data.tags.join(' ')} data-kw={post.data.tags.map((t) => TAGS[t].name).join(' ')}>
+        {post.data.cover && (
+          <Image src={post.data.cover} alt="" width={160} height={84} widths={[96, 160, 320]} sizes="(min-width: 640px) 160px, 96px" loading="lazy" decoding="async" class="thumb" />
+        )}
+        <div class="item-body">
+          <h2 class="heading-section item-title"><a href={`/${post.id}/`}>{post.data.title}</a></h2>
+          <p class="caption item-date">
+            {post.data.pubDate.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}
+          </p>
+          <p class="item-desc">{post.data.description}</p>
+        </div>
       </li>
     ))}
   </ul>
+
+  <p id="art-empty" class="empty" hidden>
+    Nenhum artigo encontrado para “<span id="art-empty-term"></span>”.
+    <button type="button" id="art-clear" class="link-btn">Veja todos os artigos</button>
+    ou procure na <a href="https://ajuda.hinoteca.com.br">Central de Ajuda</a>.
+  </p>
+
+  <nav id="art-pager" class="pager no-print" aria-label="Páginas de artigos" hidden>
+    <button type="button" id="art-prev" class="pager-btn"><span aria-hidden="true">‹ </span>Anterior</button>
+    <span id="art-page" class="pager-info" aria-live="polite"></span>
+    <button type="button" id="art-next" class="pager-btn">Próxima<span aria-hidden="true"> ›</span></button>
+  </nav>
 
   <div class="mt-10"><InstagramFollow /></div>
 </Base>
 
 <style>
+  /* Lista: miniatura (capa do artigo) + texto. O link do título cobre o cartão inteiro (alvo de toque grande). */
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; scroll-margin-top: 5rem; outline: none; }
+  .item { position: relative; display: flex; gap: 0.75rem; align-items: flex-start; padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
+  .item:first-child { padding-top: 0; }
+  .item[hidden] { display: none; }
+  .thumb { flex: none; width: 96px; height: 50px; margin-top: 0.25rem; border-radius: 8px; object-fit: cover; }
+  .item-body { min-width: 0; flex: 1; }
+  .item-title { margin: 0 0 0.25rem; }
+  .item-title a { text-decoration: none; color: inherit; }
+  .item-title a::after { content: ''; position: absolute; inset: 0; }
+  .item:focus-within { outline: 3px solid var(--brand); outline-offset: 4px; border-radius: 8px; }
+  .item-title a:focus-visible { outline: none; }
+  .item-date { margin: 0 0 0.5rem; color: var(--ink-mute); }
+  .item-desc { margin: 0; color: var(--ink-soft); }
+  @media (min-width: 640px) { .thumb { width: 160px; height: 84px; } .item { gap: 1.25rem; } }
+
+  /* Busca: campo grande (56px, 18px: não dá zoom no iOS), rótulo sempre visível, botão visível. */
+  .search { margin: 0 0 1.5rem; }
+  .search-label { display: block; margin-bottom: 0.375rem; font-weight: 600; color: var(--ink); }
+  .search-row { display: flex; gap: 0.5rem; }
+  .search-input { flex: 1; min-width: 0; height: 56px; padding: 0 1rem; font: inherit; font-size: 18px; color: var(--ink); background: var(--surface); border: 1px solid var(--ink-mute); border-radius: 12px; }
+  .search-input::placeholder { color: var(--ink-mute); opacity: 1; }
+  .search-input:focus-visible, .chip:focus-visible, .pager-btn:focus-visible, .link-btn:focus-visible, .search-btn:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .search-btn { height: 56px; padding: 0 1.25rem; font: inherit; font-weight: 600; color: var(--surface); background: var(--brand); border: 0; border-radius: 12px; cursor: pointer; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+  .chip { min-height: 44px; padding: 0 1rem; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--ink-mute); border-radius: 999px; cursor: pointer; }
+  .chip[aria-pressed='true'] { color: var(--surface); background: var(--brand); border-color: var(--brand); }
+  .status { margin: 0 0 1rem; font-size: 0.9375rem; color: var(--ink-soft); }
+  .empty { margin: 0 0 1.5rem; color: var(--ink-soft); }
+  .link-btn { padding: 0; font: inherit; color: var(--brand); text-decoration: underline; background: none; border: 0; cursor: pointer; }
+
+  /* Paginação: mesma barra em celular, tablet e desktop; botões de 48px que dividem a largura. */
+  .pager { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 1.5rem; }
+  .pager[hidden] { display: none; }
+  .pager-btn { flex: 1; max-width: 9rem; min-height: 48px; padding: 0 0.75rem; font: inherit; font-weight: 600; color: var(--brand); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+  .pager-btn:disabled { color: var(--ink-mute); cursor: default; opacity: 0.55; }
+  .pager-info { flex: none; font-size: 0.9375rem; color: var(--ink-soft); text-align: center; }
+  .home-note { margin: 0 0 2rem; font-size: 0.9375rem; line-height: 1.5; color: var(--ink-soft); }
   /* Mobile primeiro: faixa na largura da coluna; as páginas ficam à direita, sem passar sob o texto. */
   .cover {
     position: relative;
@@ -75,3 +167,69 @@ const posts = (await getCollection('blog', ({ data }) => !data.draft))
   @media (forced-colors: active) { .cover { background: Canvas; border: 1px solid CanvasText; } .cover-title, .cover-lead { color: CanvasText; } }
   @media print { .cover-art { display: none; } }
 </style>
+
+<script>
+  const PAGE_SIZE = 6;
+  const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const words = (s: string) => norm(s).split(/[^a-z0-9]+/).filter(Boolean);
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
+
+  const list = $('art-list')!;
+  const items = [...list.querySelectorAll<HTMLLIElement>('.item')].map((el) => ({
+    el,
+    title: words(el.dataset.title ?? ''),
+    kw: words(el.dataset.kw ?? ''),
+    desc: words(el.dataset.desc ?? ''),
+    tags: (el.dataset.tags ?? '').split(' '),
+  }));
+  const form = $<HTMLFormElement>('art-form');
+  const input = $<HTMLInputElement>('art-q');
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('.chip')];
+  const status = $('art-status')!, empty = $('art-empty')!, pager = $('art-pager')!;
+  const prev = $<HTMLButtonElement>('art-prev')!, next = $<HTMLButtonElement>('art-next')!, pageInfo = $('art-page')!;
+  let page = 1, tag = '';
+
+  // Todos os termos precisam ser início de alguma palavra: título (3) > assunto (2) > descrição (1).
+  function score(it: (typeof items)[number], terms: string[]) {
+    let s = 0;
+    for (const t of terms) {
+      const w = [it.title, it.kw, it.desc].map((p, i) => (p.some((x) => x.startsWith(t)) ? 3 - i : 0)).find(Boolean);
+      if (!w) return 0;
+      s += w;
+    }
+    return s;
+  }
+
+  function render(scroll = false) {
+    const terms = words(input?.value ?? '');
+    const filtering = terms.length > 0 || !!tag;
+    const found = items
+      .map((it) => ({ it, s: terms.length ? score(it, terms) : 1 }))
+      .filter((r) => r.s > 0 && (!tag || r.it.tags.includes(tag)));
+    if (terms.length) found.sort((a, b) => b.s - a.s); // sem busca, mantém a ordem por data
+    const pages = Math.max(1, Math.ceil(found.length / PAGE_SIZE));
+    page = Math.min(page, pages);
+    const shown = new Set(found.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((r) => r.it.el));
+    found.forEach((r) => list.append(r.it.el)); // reordena (por relevância ou data)
+    items.forEach((it) => (it.el.hidden = !shown.has(it.el)));
+
+    status.hidden = !filtering || !found.length;
+    status.textContent = `${found.length} ${found.length === 1 ? 'artigo encontrado' : 'artigos encontrados'}`;
+    empty.hidden = found.length > 0;
+    if (!found.length) $('art-empty-term')!.textContent = [input?.value.trim(), tag && chips.find((c) => c.dataset.tag === tag)?.textContent].filter(Boolean).join(' + ');
+    pager.hidden = pages < 2;
+    pageInfo.textContent = `Página ${page} de ${pages}`;
+    prev.disabled = page === 1;
+    next.disabled = page === pages;
+    chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.tag === tag)));
+    if (scroll) { list.scrollIntoView({ block: 'start' }); list.focus({ preventScroll: true }); }
+  }
+
+  input?.addEventListener('input', () => { page = 1; render(); });
+  form?.addEventListener('submit', (e) => { e.preventDefault(); input?.blur(); list.scrollIntoView({ block: 'start' }); });
+  chips.forEach((c) => c.addEventListener('click', () => { tag = tag === c.dataset.tag ? '' : c.dataset.tag!; page = 1; render(); }));
+  $('art-clear')?.addEventListener('click', () => { if (input) input.value = ''; tag = ''; page = 1; render(); });
+  prev.addEventListener('click', () => { page--; render(true); });
+  next.addEventListener('click', () => { page++; render(true); });
+  render();
+</script>
