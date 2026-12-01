@@ -1,13 +1,30 @@
 ---
 import Base from '../layouts/Base.astro';
+import InstagramFollow from '../components/InstagramFollow.astro';
 import { getCollection } from 'astro:content';
 
 const posts = (await getCollection('blog', ({ data }) => !data.draft))
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 ---
-<Base description="Dicas de violão, louvor e como aproveitar melhor o app Hinoteca.">
-  <h1 class="heading-page mb-2">Artigos da Hinoteca</h1>
-  <p class="mb-8" style="color:var(--ink-mute);">Dicas de violão, louvor e como aproveitar melhor o app.</p>
+<Base description="Dicas de violão, hinos e como aproveitar melhor o app Hinoteca.">
+  <section class="cover" aria-labelledby="cover-title">
+    <div class="cover-text">
+      <h1 id="cover-title" class="cover-title">Artigos da Hinoteca</h1>
+      <p class="cover-lead">Dicas para usar melhor o app.</p>
+    </div>
+    <!-- Arte decorativa: páginas empilhadas (artigos) com marca-página ocre. Sem texto. -->
+    <svg class="cover-art" viewBox="0 0 200 200" preserveAspectRatio="xMaxYMid meet" aria-hidden="true" focusable="false">
+      <rect x="70" y="38" width="92" height="124" rx="8" fill="#2D6B6F" fill-opacity="0.3" />
+      <rect x="94" y="52" width="92" height="124" rx="8" fill="#2D6B6F" fill-opacity="0.5" />
+      <rect x="118" y="66" width="92" height="124" rx="8" fill="#2D6B6F" fill-opacity="0.95" />
+      <line x1="132" y1="88" x2="196" y2="88" stroke="#FBF8F1" stroke-opacity="0.28" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+      <line x1="132" y1="104" x2="178" y2="104" stroke="#FBF8F1" stroke-opacity="0.28" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+      <line x1="132" y1="120" x2="196" y2="120" stroke="#FBF8F1" stroke-opacity="0.28" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+      <line x1="132" y1="136" x2="178" y2="136" stroke="#FBF8F1" stroke-opacity="0.28" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+      <rect x="188" y="66" width="10" height="34" fill="#C89B3C" />
+      <path d="M188 100 l5 -6 l5 6z" fill="#C89B3C" />
+    </svg>
+  </section>
 
   <ul class="list-none p-0 m-0 flex flex-col gap-6">
     {posts.map((post) => (
@@ -22,4 +39,39 @@ const posts = (await getCollection('blog', ({ data }) => !data.draft))
       </li>
     ))}
   </ul>
+
+  <div class="mt-10"><InstagramFollow /></div>
 </Base>
+
+<style>
+  /* Mobile primeiro: faixa na largura da coluna; as páginas ficam à direita, sem passar sob o texto. */
+  .cover {
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 2rem;
+    padding: 1.5rem;
+    background: var(--brand);
+    border-radius: 12px;
+  }
+  .cover-text { position: relative; z-index: 1; padding-right: 1rem; }
+  .cover-title { margin: 0 0 0.5rem; font-size: var(--fs-page); color: var(--surface); overflow-wrap: anywhere; }
+  .cover-lead { margin: 0; max-width: 17ch; font-size: var(--fs-lead); line-height: 1.45; color: rgba(251, 248, 241, 0.8); }
+  .cover-art { position: absolute; right: 0; bottom: 0; width: 46%; height: 100%; }
+
+  @media (max-width: 380px) {
+    .cover { padding: 1.25rem; }
+    .cover-text { padding-right: 0; }
+    .cover-title { font-size: 1.625rem; }
+    .cover-lead { font-size: 1rem; }
+  }
+
+  /* Tablet e desktop: a faixa continua na coluna de leitura; as páginas ficam à direita. */
+  @media (min-width: 640px) {
+    .cover { padding: 2.5rem 2rem; }
+    .cover-text { padding-right: 40%; }
+    .cover-art { width: 48%; }
+    .cover-lead { max-width: 34ch; }
+  }
+  @media (forced-colors: active) { .cover { background: Canvas; border: 1px solid CanvasText; } .cover-title, .cover-lead { color: CanvasText; } }
+  @media print { .cover-art { display: none; } }
+</style>

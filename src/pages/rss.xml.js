@@ -7,7 +7,7 @@ export async function GET(context) {
 
   return rss({
     title: 'Artigos da Hinoteca',
-    description: 'Dicas de violão, louvor e como aproveitar melhor o app Hinoteca.',
+    description: 'Dicas para usar melhor o app.',
     site: context.site,
     items: posts.map((post) => ({
       title: post.data.title,

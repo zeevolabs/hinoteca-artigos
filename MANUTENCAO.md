@@ -48,3 +48,16 @@ app, replique aqui.
 
 Nunca incluir `Co-Authored-By` nem trailer de sessão/post-message (ex.: link
 `claude.ai/code/session_...`) nas mensagens de commit deste repositório.
+
+## Imagem de compartilhamento (Open Graph)
+
+Cada página tem a sua prévia (WhatsApp, Telegram, Slack…), gerada no build por
+`src/lib/og.ts` + `src/pages/og/[slug].png.ts` (satori + resvg, fontes do
+`@fontsource`). Artigo novo ganha a imagem sozinho, com o título dele; a home usa
+`/og/home.png`. Não precisa subir imagem à mão.
+
+- Formato 1200×630, ~40 KB. Títulos longos quebram em até 3 linhas.
+- Quem já compartilhou o link antes vê a imagem antiga: o WhatsApp guarda a prévia
+  em cache. Para testar uma URL já usada, acrescente `?v=2` ao link.
+- Ícones dentro do texto dos artigos: qualquer `<svg>` em Markdown já sai em linha
+  e no tamanho da fonte (`.prose svg` em `brand.css`); não precisa de classe. Figura grande: `class="figure"`.

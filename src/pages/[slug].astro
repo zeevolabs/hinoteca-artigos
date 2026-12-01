@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import InstagramFollow from '../components/InstagramFollow.astro';
 import { getCollection, render } from 'astro:content';
 
 export async function getStaticPaths() {
@@ -11,7 +12,7 @@ const { post } = Astro.props;
 const { Content } = await render(post);
 const { title, description, pubDate, updatedDate, author } = post.data;
 ---
-<Base title={title} description={description}>
+<Base title={title} description={description} image={`/og/${post.id}.png`} type="article">
   <p class="caption mb-3"><a href="/">← Voltar aos artigos</a></p>
   <article class="prose">
     <h1 class="heading-page mb-2">{title}</h1>
@@ -22,8 +23,10 @@ const { title, description, pubDate, updatedDate, author } = post.data;
     <Content />
   </article>
 
-  <div class="rounded-lg p-6 mt-8 flex items-center justify-between gap-4 flex-wrap" style="background:var(--brand); color:var(--surface);">
-    <p class="m-0" style="color:rgba(251,248,241,0.9);">Gostou da dica? Veja os acordes certos agora no Hinoteca.</p>
-    <a href="https://hinoteca.com.br" class="btn-primary" style="background:var(--ochre); color:#1a1306;">Abrir o Hinoteca</a>
+  <div class="mt-8"><InstagramFollow /></div>
+
+  <div class="rounded-lg p-6 mt-4 flex items-center justify-between gap-4 flex-wrap" style="background:var(--brand); color:var(--surface);">
+    <p class="m-0" style="color:rgba(251,248,241,0.9);">Gostou da dica? Veja os acordes certos agora na Hinoteca.</p>
+    <a href="https://hinoteca.com.br/hinarios" class="btn-primary" style="background:var(--ochre); color:#1a1306;">Ver hinários</a>
   </div>
 </Base>
