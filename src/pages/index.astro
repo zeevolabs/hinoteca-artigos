@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+
+const posts = (await getCollection('blog', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+---
+<Base title="Blog" description="Dicas de violão, louvor e como aproveitar melhor o app Hinoteca.">
+  <h1 style="font-size:2rem; margin:0 0 0.25rem;">Blog da Hinoteca</h1>
+  <p style="color:var(--ink-mute); margin:0 0 2.5rem;">Dicas de violão, louvor e como aproveitar melhor o app.</p>
+
+  <ul style="list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:1.5rem;">
+    {posts.map((post) => (
+      <li style="border-bottom:1px solid var(--line); padding-bottom:1.5rem;">
+        <a href={`/${post.id}/`} style="text-decoration:none;">
+          <h2 style="font-size:1.4rem; margin:0 0 0.3rem;">{post.data.title}</h2>
+        </a>
+        <p style="color:var(--ink-mute); font-size:0.85rem; margin:0 0 0.5rem;">
+          {post.data.pubDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}
+        </p>
+        <p style="color:var(--ink-soft); margin:0;">{post.data.description}</p>
+      </li>
+    ))}
+  </ul>
+</Base>
