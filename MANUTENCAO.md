@@ -1,7 +1,7 @@
-# Documentação técnica — hinoteca-blog
+# Documentação técnica — hinoteca-artigos
 
 Site estático em [Astro](https://astro.build), publicado no GitHub Pages em
-**blog.hinoteca.com.br**. Não consome a cota da Vercel do app.
+**artigos.hinoteca.com.br**. Não consome a cota da Vercel do app.
 
 ## Desenvolvimento
 
@@ -41,8 +41,8 @@ app, replique aqui.
 
 ## Domínio
 
-`public/CNAME` fixa `blog.hinoteca.com.br`. No DNS, crie um CNAME
-`blog` → `zeevolabs.github.io`.
+`public/CNAME` fixa `artigos.hinoteca.com.br`. No DNS, crie um CNAME
+`artigos` → `zeevolabs.github.io`.
 
 ## Git — mensagens de commit
 

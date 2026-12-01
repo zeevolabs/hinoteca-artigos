@@ -6,7 +6,7 @@ export async function GET(context) {
     .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 
   return rss({
-    title: 'Blog da Hinoteca',
+    title: 'Artigos da Hinoteca',
     description: 'Dicas de violão, louvor e como aproveitar melhor o app Hinoteca.',
     site: context.site,
     items: posts.map((post) => ({

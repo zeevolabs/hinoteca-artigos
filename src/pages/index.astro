@@ -6,7 +6,7 @@ const posts = (await getCollection('blog', ({ data }) => !data.draft))
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 ---
 <Base description="Dicas de violão, louvor e como aproveitar melhor o app Hinoteca.">
-  <h1 class="heading-page mb-2">Blog da Hinoteca</h1>
+  <h1 class="heading-page mb-2">Artigos da Hinoteca</h1>
   <p class="mb-8" style="color:var(--ink-mute);">Dicas de violão, louvor e como aproveitar melhor o app.</p>
 
   <ul class="list-none p-0 m-0 flex flex-col gap-6">

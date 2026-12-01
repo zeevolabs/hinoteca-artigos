@@ -32,6 +32,7 @@
 }
 
 html {
+  scroll-padding-top: 6rem; /* header sticky não cobre âncoras */
   /* Landing não tem variante dark (fidelidade à fonte copiada) — declarar
      só "light" evita que o navegador force dark-mode heurístico sobre uma
      paleta que não foi desenhada pra isso. */
