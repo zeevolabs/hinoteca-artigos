@@ -12,13 +12,18 @@ const { Content } = await render(post);
 const { title, description, pubDate, updatedDate, author } = post.data;
 ---
 <Base title={title} description={description}>
+  <p class="caption mb-3"><a href="/">← Voltar ao blog</a></p>
   <article class="prose">
-    <h1 style="font-size:2.1rem; margin:0 0 0.3rem;">{title}</h1>
-    <p style="color:var(--ink-mute); font-size:0.85rem; margin:0 0 2rem;">
+    <h1 class="heading-page mb-2">{title}</h1>
+    <p class="caption mb-8" style="color:var(--ink-mute);">
       {pubDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })} · {author}
       {updatedDate && ` · atualizado em ${updatedDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}`}
     </p>
     <Content />
   </article>
-  <p style="margin-top:2.5rem;"><a href="/">← Voltar ao blog</a></p>
+
+  <div class="rounded-lg p-6 mt-8 flex items-center justify-between gap-4 flex-wrap" style="background:var(--brand); color:var(--surface);">
+    <p class="m-0" style="color:rgba(251,248,241,0.9);">Gostou da dica? Veja os acordes certos agora no Hinoteca.</p>
+    <a href="https://hinoteca.com.br" class="btn-primary" style="background:var(--ochre); color:#1a1306;">Abrir o Hinoteca</a>
+  </div>
 </Base>

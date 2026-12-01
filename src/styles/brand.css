@@ -1,42 +1,41 @@
 @import "tailwindcss";
 
 /* ============================================================================
-   Tokens de marca Hinoteca — espelham src/index.css do app.
-   Accent #1E4A4E / #2D7276, Young Serif nos títulos, IBM Plex Sans no corpo.
-   Mantém o blog visualmente igual ao app sem acoplar os repositórios.
+   Tokens de marca Hinoteca — espelham o sistema EDITORIAL do app
+   (src/pages/landing/landing.css, escopo `.hinoteca-landing`), não o app em
+   si: blog é conteúdo de marca/curadoria, igual à landing page.
+
+   Paleta parchment + teal + ochre, tipografia Young Serif (headings) + IBM
+   Plex Sans (corpo). A landing não tem variante dark — mantemos a mesma
+   decisão aqui por fidelidade à fonte copiada.
    ========================================================================== */
 @theme {
-  --font-sans: "IBM Plex Sans", system-ui, Helvetica, Arial, sans-serif;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
   --font-serif: "Young Serif", Georgia, "Times New Roman", serif;
-  --color-brand: #1E4A4E;
-  --color-brand-soft: #2D7276;
+  --color-brand: #1e4a4e;
 }
 
 :root {
-  --canvas: #f3f4f6;
-  --surface: #ffffff;
-  --ink: #111827;
-  --ink-soft: #4b5563;
-  --ink-mute: #646b78;
-  --line: #e5e7eb;
-  --brand: #1E4A4E;
-  --brand-soft: #2D7276;
-}
+  --canvas: #f5f1e8;        /* Parchment — landing.css:11 */
+  --surface: #fbf8f1;       /* landing.css:12 */
+  --ink: #111827;           /* landing.css:13 */
+  --ink-soft: #44475a;      /* landing.css:14 */
+  --ink-mute: #6b6f85;      /* variante mais clara de --ink-soft, pra caption */
+  --line: rgba(17, 24, 39, 0.12); /* landing.css:18 */
+  --brand: #1e4a4e;         /* landing.css:15 */
+  --brand-soft: #2d6b6f;    /* landing.css:16 */
+  --ochre: #c89b3c;         /* landing.css:17 */
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --canvas: #111827;
-    --surface: #1f2937;
-    --ink: #f9fafb;
-    --ink-soft: #d1d5db;
-    --ink-mute: #a8afb9;
-    --line: #374151;
-    --brand: #6bbcbc;
-    --brand-soft: #5FA0A0;
-  }
+  /* Escala fluid — landing.css:25-30 */
+  --fs-page: clamp(2rem, 2.5vw + 1rem, 3rem);
+  --fs-section: clamp(1.25rem, 1vw + 1rem, 1.5rem);
 }
 
 html {
+  /* Landing não tem variante dark (fidelidade à fonte copiada) — declarar
+     só "light" evita que o navegador force dark-mode heurístico sobre uma
+     paleta que não foi desenhada pra isso. */
+  color-scheme: light;
   background: var(--canvas);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -44,29 +43,65 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
-body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; }
-main { flex: 1; }
+/* Fundo repetido em cada camada (não só em html): o auto-dark do Chrome
+   escurece elementos sem background-color PRÓPRIO, mesmo com color-scheme
+   declarado e a cor herdada corretamente do ancestral. */
+body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; background: var(--canvas); }
+main { flex: 1; background: var(--canvas); }
 
 h1, h2, h3, h4 {
   font-family: var(--font-serif);
-  color: var(--ink);
-  line-height: 1.2;
   font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
+
+.brand-wordmark {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  color: var(--brand);
+  text-decoration: none;
+}
+
+/* Títulos de página/post usam a escala h2 da landing (fs-h1 é reservada pro
+   hero de marketing — grande demais pra um título de artigo). */
+.heading-page { font-size: var(--fs-page); }
+.heading-section { font-size: var(--fs-section); }
+.caption { font-size: 0.875rem; } /* landing.css:30 --fs-small */
 
 a { color: var(--brand); text-underline-offset: 2px; }
 a:hover { color: var(--brand-soft); }
+
+/* Botão primário — mesmo visual de `.btn.btn-primary` do landing
+   (landing.css:162-182): radius 6px, altura mínima de toque 44px. */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  min-height: 44px;
+  border-radius: 6px;
+  background: var(--brand);
+  color: var(--surface);
+  font-weight: 500;
+  font-size: 0.875rem;
+  text-decoration: none;
+  transition: background 150ms ease, transform 120ms ease;
+}
+.btn-primary:hover { background: var(--brand-soft); color: var(--surface); transform: translateY(-1px); }
 
 /* Conteúdo vindo de Markdown */
 .prose { color: var(--ink-soft); }
 .prose > :first-child { margin-top: 0; }
 .prose p, .prose ul, .prose ol { margin: 1rem 0; }
-.prose h2 { margin: 2.2rem 0 0.75rem; font-size: 1.55rem; color: var(--ink); }
-.prose h3 { margin: 1.6rem 0 0.5rem; font-size: 1.2rem; color: var(--ink); }
-.prose ul, .prose ol { padding-left: 1.3rem; }
-.prose li { margin: 0.35rem 0; }
+.prose h2 { margin: 2.25rem 0 0.75rem; font-size: var(--fs-section); color: var(--ink); }
+.prose h3 { margin: 1.5rem 0 0.5rem; font-size: 1.2rem; color: var(--ink); }
+.prose ul, .prose ol { padding-left: 1.25rem; }
+.prose li { margin: 0.5rem 0; }
 .prose a { font-weight: 500; }
 .prose code { background: var(--line); padding: 0.1em 0.35em; border-radius: 4px; font-size: 0.9em; }
-.prose img { max-width: 100%; height: auto; border-radius: 8px; }
+.prose img { max-width: 100%; height: auto; border-radius: 0.5rem; }
 .prose blockquote { border-left: 3px solid var(--brand); padding-left: 1rem; margin: 1.25rem 0; color: var(--ink-mute); font-style: italic; }
 .prose hr { border: none; border-top: 1px solid var(--line); margin: 2rem 0; }

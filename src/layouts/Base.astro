@@ -22,6 +22,10 @@ const ogImageURL = new URL(image ?? '/og-image.png', Astro.site);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Landing não tem variante dark — o meta (mais autoritativo que a
+         propriedade CSS sozinha) evita que o navegador force dark-mode
+         heurístico sobre elementos sem background inline. -->
+    <meta name="color-scheme" content="light" />
     <title>{fullTitle}</title>
     <meta name="description" content={desc} />
     <link rel="canonical" href={canonicalURL} />
