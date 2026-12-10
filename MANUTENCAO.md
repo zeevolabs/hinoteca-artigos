@@ -34,6 +34,10 @@ npm run preview   # serve o build localmente
 
 `draft: true` deixa o post fora do site e do RSS (útil para rascunhos).
 
+A cada push na `main`, o workflow avisa o IndexNow (Bing) sobre os artigos alterados em
+`src/content/blog/` (`scripts/indexnow-ping.mjs`). O Google não usa IndexNow: para ele valem o
+sitemap e o Search Console, sempre com a URL terminada em `/`.
+
 ### Capa, chamada e compartilhamento (campos opcionais)
 
 ```md
