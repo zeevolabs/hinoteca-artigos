@@ -127,23 +127,25 @@ a:hover { color: var(--brand-soft); }
   text-align: left;
   font-size: 0.9375rem;
   font-style: normal;
-  line-height: 1.55;
+  line-height: 1.8; /* uma bolinha por linha: com 1.55 os selos de 1,3em se encostavam */
   color: var(--ink-soft);
 }
-/* Número da legenda (`1` no Markdown) = a mesma bolinha ocre dos destaques da imagem. */
+/* Número da legenda (`1` no Markdown): a mesma bolinha ocre dos destaques da imagem, mas no tamanho do TEXTO
+   da legenda, não da imagem (revisão de UX): diâmetro 1,3× e número 0,8× o texto ao lado, iguais em toda tela.
+   Como o font-size do selo é 0,8em, as medidas abaixo estão divididas por 0,8 para valerem em relação ao texto. */
 .prose p:has(> img) em code {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.45em;
-  height: 1.45em;
-  margin: 0 0.4em 0 0; /* um item por linha: todas as bolinhas alinhadas à esquerda */
+  font: 700 0.8em/1 var(--font-sans);
+  width: 1.625em; /* 1,3em do texto */
+  height: 1.625em;
+  margin: 0 0.625em 0 0; /* 0,5em do texto; um item por linha: todas as bolinhas alinhadas à esquerda */
   padding: 0;
   border-radius: 50%;
   background: var(--ochre);
   color: #1a1306;
-  font: 600 0.78rem/1 var(--font-sans);
-  vertical-align: 0.05em;
+  vertical-align: 0.1em; /* centra o selo no meio das letras (medido: -0,2em do texto descia 4px) */
 }
 
 /* Caixa "Resumo" (campo `resumo` do post; o rótulo vem do site). Cartão claro com barra ocre. */

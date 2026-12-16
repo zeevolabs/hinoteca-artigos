@@ -4,7 +4,7 @@
 // Para uma tag nova: acrescente uma linha aqui (e um ícone em cover-icons.mjs, se for um assunto novo).
 export const TAGS = {
   tom: { name: 'Tom', icon: 'arrow-up-down' },
-  capotraste: { name: 'Capotraste', icon: 'arrow-up-down' },
+  capotraste: { name: 'Capotraste', icon: 'capotraste' },
   violao: { name: 'Violão', icon: 'music' },
   cifra: { name: 'Cifra', icon: 'music' },
   afinador: { name: 'Afinador', icon: 'gauge' },
