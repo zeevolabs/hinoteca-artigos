@@ -3,6 +3,7 @@
 // id: minúsculo, sem acento, singular. name: o rótulo que o leitor vê (a palavra literal da tela do app).
 // Para uma tag nova: acrescente uma linha aqui (e um ícone em cover-icons.mjs, se for um assunto novo).
 export const TAGS = {
+  partitura: { name: 'Partitura', icon: 'partitura' },
   tom: { name: 'Tom', icon: 'arrow-up-down' },
   capotraste: { name: 'Capotraste', icon: 'capotraste' },
   violao: { name: 'Violão', icon: 'music' },
